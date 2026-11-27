@@ -1,89 +1,94 @@
-const API_URL = "http://localhost:8080/api";
+import axios from "axios";
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem("gamestore_token");
-  return {
+const api = axios.create({
+  baseURL: "http://localhost:8080/api",
+  headers: {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-};
+  },
+});
 
-// --- AUTENTICACIÓN ---
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("gamestore_token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 export const loginUser = async (email, password) => {
-  const res = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}: Acceso denegado o credenciales inválidas`);
-  return data;
+  try {
+    const { data } = await api.post("/auth/login", { email, password });
+    return data || {};
+  } catch (err) {
+    const status = err.response?.status;
+    const msg = err.response?.data?.error;
+    throw new Error(msg || `Error ${status}: Acceso denegado o credenciales inválidas`);
+  }
 };
 
 export const registerUser = async (name, email, password) => {
-  const res = await fetch(`${API_URL}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, email, password }),
-  });
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}: Error al registrar usuario`);
-  return data;
+  try {
+    const { data } = await api.post("/auth/register", { name, email, password });
+    return data || {};
+  } catch (err) {
+    const status = err.response?.status;
+    const msg = err.response?.data?.error;
+    throw new Error(msg || `Error ${status}: Error al registrar usuario`);
+  }
 };
 
-// --- VIDEOJUEGOS (CRUD) ---
 export const getGames = async () => {
-  const res = await fetch(`${API_URL}/games`);
-  if (!res.ok) throw new Error("Error al cargar videojuegos");
-  return res.json();
+  try {
+    const { data } = await api.get("/games");
+    return data;
+  } catch {
+    throw new Error("Error al cargar videojuegos");
+  }
 };
 
 export const createGame = async (gameData) => {
-  const res = await fetch(`${API_URL}/games`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(gameData),
-  });
-  if (!res.ok) throw new Error("No autorizado o error al crear juego");
-  return res.json();
+  try {
+    const { data } = await api.post("/games", gameData);
+    return data;
+  } catch {
+    throw new Error("No autorizado o error al crear juego");
+  }
 };
 
 export const updateGame = async (id, gameData) => {
-  const res = await fetch(`${API_URL}/games/${id}`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(gameData),
-  });
-  if (!res.ok) throw new Error("No autorizado o error al actualizar juego");
-  return res.json();
+  try {
+    const { data } = await api.put(`/games/${id}`, gameData);
+    return data;
+  } catch {
+    throw new Error("No autorizado o error al actualizar juego");
+  }
 };
 
 export const deleteGame = async (id) => {
-  const res = await fetch(`${API_URL}/games/${id}`, {
-    method: "DELETE",
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) throw new Error("No autorizado o error al eliminar juego");
+  try {
+    await api.delete(`/games/${id}`);
+  } catch {
+    throw new Error("No autorizado o error al eliminar juego");
+  }
 };
 
-// --- ÓRDENES ---
 export const createOrder = async (orderData) => {
-  const res = await fetch(`${API_URL}/orders`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(orderData),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al procesar la compra");
-  return data;
+  try {
+    const { data } = await api.post("/orders", orderData);
+    return data;
+  } catch (err) {
+    throw new Error(err.response?.data?.error || "Error al procesar la compra");
+  }
 };
 
 export const getOrders = async () => {
-  const res = await fetch(`${API_URL}/orders`, {
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) throw new Error("Error al cargar órdenes");
-  return res.json();
+  try {
+    const { data } = await api.get("/orders");
+    return data;
+  } catch {
+    throw new Error("Error al cargar órdenes");
+  }
 };
