@@ -3,7 +3,7 @@
 **Evaluación:** Evaluación Parcial N° 3  
 **Stack Tecnológico:** React + Vite (Frontend) | Spring Boot + Spring Security + JPA (Backend) | MySQL (Base de Datos)
 
----
+*******************LAS IMAGENTES ESTAN INSERTADAS EN EL DOCUMENTO ENVIADIO POR AVA*******************
 
 ## 1. Conexión y Configuración de Base de Datos (MySQL)
 
@@ -14,6 +14,8 @@ El backend de **GameStore** persiste toda la información transaccional y de cat
 - **Estrategia de esquema:** Configurado con `spring.jpa.hibernate.ddl-auto=update`, permitiendo que Hibernate sincronice automáticamente las tablas (`users`, `games`, `orders`, `order_items`) con las entidades Java.
 - **Carga inicial de datos:** Mediante `DataSeeder.java` (`CommandLineRunner`), al arrancar la aplicación por primera vez se puebla automáticamente el catálogo inicial de videojuegos y se crean cuentas base para pruebas (`admin@gamestore.cl` con rol `ROLE_ADMIN` y usuarios con rol `ROLE_USER`).
 
+ 
+---
 
 ## 2. Modelado de Datos y Entidades JPA
 
@@ -45,7 +47,14 @@ El backend expone una arquitectura RESTful bajo el prefijo `/api`, documentada d
 | `GameController` | `DELETE` | `/api/games/{id}` | `ROLE_ADMIN` | Elimina un videojuego del catálogo. |
 | `OrderController` | `POST` | `/api/orders` | Autenticado | Procesa una nueva orden, valida precios vigentes en BD, calcula el total y guarda la compra. |
 | `OrderController` | `GET` | `/api/orders/me` | Autenticado | Retorna el historial de compras del usuario autenticado (`findByCustomerEmail`). |
+
+ 
+ 
+ 
+ 
+
 | `OrderController` | `GET` | `/api/orders` | `ROLE_ADMIN` | Lista todas las órdenes registradas en el sistema. |
+
 
 ---
 
@@ -61,21 +70,21 @@ La seguridad se implementa sin estado (*Stateless*) utilizando **Spring Security
   - Restringe operaciones de escritura (`POST`, `PUT`, `DELETE`) en `/api/games/**` y el listado global `GET /api/orders` exclusivamente a usuarios con autoridad `ROLE_ADMIN`.
   - Permite a usuarios autenticados (`ROLE_USER` y `ROLE_ADMIN`) crear órdenes (`POST /api/orders`) y consultar su propio historial (`GET /api/orders/me`).
   - Habilita CORS para permitir peticiones desde el servidor de desarrollo frontend (`http://localhost:5173`).
-
 ---
 
 ## 5. Integración Frontend - Backend (React + Vite)
 
-El cliente web fue desarrollado en React con arquitectura modular y comunicación asíncrona hacia la API REST:
+El cliente web fue desarrollado en React con arquitectura modular y comunicación asíncrona hacia la API REST mediante **Axios**:
 
-- **Cliente HTTP centralizado (`src/services/api.js`):** Implementa funciones reutilizables para consumir los endpoints de autenticación, videojuegos y órdenes, adjuntando automáticamente la cabecera `Authorization: Bearer <token>` en rutas protegidas.
+- **Cliente HTTP centralizado con Axios (`src/services/api.js`):** Configura una instancia de `axios.create` apuntando a `http://localhost:8080/api` e implementa un **interceptor de peticiones** (`api.interceptors.request.use`) que recupera el token JWT desde `localStorage` y adjunta automáticamente la cabecera `Authorization: Bearer <token>` en cada solicitud protegida.
 - **Gestión de sesión global (`src/context/AuthContext.jsx`):** Mantiene el estado del usuario autenticado (`user`, `token`) sincronizado con `localStorage`, permitiendo persistencia de sesión al recargar el navegador y cierre de sesión limpio (`logout`).
 - **Rutas protegidas (`src/components/ProtectedRoute.jsx`):** Valida si existe una sesión activa y, en el caso del panel de administración (`/admin`), verifica que `user.role === 'ROLE_ADMIN'` antes de renderizar la vista.
 - **Flujo CRUD completo y sincronizado:**
   - **Lectura:** El catálogo principal consume `GET /api/games` para mostrar los videojuegos y ofertas dinámicas desde MySQL.
   - **Creación / Edición / Eliminación:** El panel de administración permite a los administradores gestionar videojuegos en tiempo real contra MySQL.
   - **Transacciones de compra:** El carrito de compras envía el pedido a `POST /api/orders` y la vista de perfil consulta `GET /api/orders/me` mostrando el código de orden, detalle de ítems y monto total calculado por el backend.
-
+ 
+ 
 
 ---
 
